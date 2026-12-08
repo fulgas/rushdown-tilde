@@ -1,0 +1,45 @@
+name: Release
+
+# When a release PR opened by release-pr.yml is merged into main, creates the
+# git tag and the GitHub release. publish.yml then publishes to crates.io.
+on:
+  pull_request:
+    types: [ closed ]
+    branches: [ main ]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release:
+    name: Release
+    # Only a merged release-plz PR publishes; closing one unmerged does nothing.
+    if: github.event.pull_request.merged && startsWith(github.event.pull_request.head.ref, 'release-plz-')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Generate GitHub App token
+        id: app_token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+
+      - name: Checkout sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          ref: main
+          token: ${{ steps.app_token.outputs.token }}
+
+      - name: Install stable Rust toolchain
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+
+      - name: Create tag and GitHub release
+        uses: release-plz/action@9e6a522cd311cdbedafbbb111a9aa82d2f97f90b # v0.5.149
+        with:
+          command: release
+        env:
+          GITHUB_TOKEN: ${{ steps.app_token.outputs.token }}
+

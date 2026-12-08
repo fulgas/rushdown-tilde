@@ -1,0 +1,57 @@
+name: Publish
+
+# Runs after release.yml publishes a GitHub release. That release is created
+# with the GitHub App token; one made with GITHUB_TOKEN would not trigger this.
+on:
+  release:
+    types: [ published ]
+  # Re-publish by hand: pick the release tag in "Use workflow from".
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish to crates.io
+    runs-on: ubuntu-latest
+
+    steps:
+      # GitHub's picker also lists branches; a run from main or any branch fails.
+      - name: Refuse to publish from a branch
+        if: github.ref_type != 'tag'
+        run: |
+          echo "::error::publish runs only from a release tag, not the branch $GITHUB_REF_NAME"
+          exit 1
+
+      - name: Checkout sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install stable Rust toolchain
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+
+      # Only a published, non-draft GitHub release whose tag matches the
+      # manifest version may reach crates.io, whatever started the run.
+      - name: Check the tag is a valid release
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 --locked | jq -r '.packages[0].version')
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::tag $TAG does not match Cargo.toml version $version"
+            exit 1
+          fi
+          draft=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft) || {
+            echo "::error::$TAG is not a GitHub release"
+            exit 1
+          }
+          if [ "$draft" = "true" ]; then
+            echo "::error::$TAG is still a draft release"
+            exit 1
+          fi
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Publish to crates.io
+        run: cargo publish --locked
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}

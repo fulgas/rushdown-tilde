@@ -1,0 +1,9 @@
+[workspace]
+# Conventional commits drive the version bump and the CHANGELOG.
+changelog_update = true
+git_release_enable = true
+# Versions come from git tags, and release-plz never runs `cargo publish`:
+# release.yml tags and creates the GitHub release first, then publishes.
+git_only = true
+# Release only when the commit on main comes from a merged release PR.
+release_always = false

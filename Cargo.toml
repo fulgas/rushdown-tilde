@@ -1,0 +1,14 @@
+[package]
+name = "rushdown-tilde"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.87"
+description = "Tildes for subscript `~text~`, delete `~~text~~` and strike `~~~text~~~` as a rushdown inline extension."
+license = "MIT"
+repository = "https://github.com/fulgas/rushdown-tilde"
+readme = "README.md"
+keywords = ["markdown", "rushdown", "subscript", "strikethrough"]
+categories = ["text-processing", "parser-implementations"]
+
+[dependencies]
+rushdown = "0.19"

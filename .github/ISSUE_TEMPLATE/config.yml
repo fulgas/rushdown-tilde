@@ -1,0 +1,9 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 📖 Documentation
+    url: https://github.com/fulgas/rushdown-tilde#readme
+    about: Check the README for usage instructions and examples
+
+  - name: 🔒 Security Vulnerability
+    url: https://github.com/fulgas/rushdown-tilde/security/advisories/new
+    about: Report security vulnerabilities privately through GitHub Security Advisories
